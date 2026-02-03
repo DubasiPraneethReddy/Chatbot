@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Chatbot</title>
+
+<style>
+* {
+  box-sizing: border-box;
+  font-family: "Segoe UI", sans-serif;
+}
+
+body {
+  margin: 0;
+  height: 100vh;
+  display: flex;
+  background: linear-gradient(135deg, #667eea, #764ba2);
+}
+
+/* ===== SIDEBAR ===== */
+.sidebar {
+  width: 260px;
+  background: linear-gradient(180deg, #1f2937, #111827);
+  color: white;
+  padding: 15px;
+  display: flex;
+  flex-direction: column;
+}
+
+.sidebar h3 {
+  margin: 0 0 15px;
+  text-align: center;
+}
+
+.chat-history {
+  flex: 1;
+  overflow-y: auto;
+}
+
+.chat-item {
+  background: rgba(255,255,255,0.1);
+  padding: 10px;
+  border-radius: 8px;
+  margin-bottom: 10px;
+  cursor: pointer;
+  font-size: 14px;
+}
+
+.chat-item:hover {
+  background: rgba(255,255,255,0.25);
+}
+
+.logout {
+  text-align: center;
+  padding: 10px;
+  background: #ef4444;
+  border-radius: 8px;
+  text-decoration: none;
+  color: white;
+  font-weight: bold;
+}
+
+/* ===== MAIN CHAT ===== */
+.main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  padding: 20px;
+}
+
+.header {
+  background: white;
+  padding: 12px 20px;
+  border-radius: 12px;
+  margin-bottom: 15px;
+  font-weight: bold;
+  color: #333;
+}
+
+/* ===== CHAT BOX ===== */
+.chat-box {
+  flex: 1;
+  background: #f8f9ff;
+  border-radius: 15px;
+  padding: 15px;
+  overflow-y: auto;
+}
+
+.msg {
+  max-width: 70%;
+  padding: 12px 16px;
+  margin-bottom: 12px;
+  border-radius: 16px;
+  white-space: pre-wrap; /* preserve spaces */
+  word-wrap: break-word;
+}
+
+.user-msg {
+  margin-left: auto;
+  background: linear-gradient(135deg, #667eea, #764ba2);
+  color: white;
+  border-bottom-right-radius: 4px;
+}
+
+.bot-msg {
+  margin-right: auto;
+  background: white;
+  color: #333;
+  border-bottom-left-radius: 4px;
+  box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+}
+
+.typing {
+  font-style: italic;
+  color: #666;
+  margin-bottom: 10px;
+}
+
+/* ===== INPUT ===== */
+.input-area {
+  margin-top: 15px;
+  display: flex;
+  gap: 10px;
+}
+
+.input-area textarea {
+  flex: 1;
+  padding: 14px;
+  border-radius: 12px;
+  border: none;
+  outline: none;
+  font-size: 15px;
+  resize: none;
+  height: 48px;
+}
+
+.file-label {
+  padding: 14px;
+  background: white;
+  border-radius: 12px;
+  cursor: pointer;
+  border: 2px dashed #667eea;
+}
+
+input[type="file"] {
+  display: none;
+}
+
+button {
+  padding: 14px 20px;
+  border-radius: 12px;
+  border: none;
+  background: #22c55e;
+  color: white;
+  font-size: 15px;
+  cursor: pointer;
+}
+</style>
+</head>
+
+<body>
+
+<!-- SIDEBAR -->
+<div class="sidebar">
+  <h3>💬 Chats</h3>
+  <div class="chat-history" id="history">
+    <div class="chat-item">New Chat</div>
+  </div>
+  <a class="logout" href="/logout">Logout</a>
+</div>
+
+<!-- MAIN CHAT -->
+<div class="main">
+  <div class="header">Chatbot Assistant</div>
+
+  <div id="chatBox" class="chat-box"></div>
+
+  <div class="input-area">
+    <textarea id="message" placeholder="Type a message..."></textarea>
+
+    <label class="file-label">
+      📎
+      <input id="fileInput" type="file">
+    </label>
+
+    <button onclick="sendMessage()">Send</button>
+  </div>
+</div>
+
+<script>
+let chatCount = 1;
+
+// ENTER to send, SHIFT+ENTER for new line
+document.getElementById("message").addEventListener("keydown", function(e) {
+  if (e.key === "Enter" && !e.shiftKey) {
+    e.preventDefault();
+    sendMessage();
+  }
+});
+
+function addToHistory(text) {
+  const history = document.getElementById("history");
+  const item = document.createElement("div");
+  item.className = "chat-item";
+  item.innerText = "Chat " + chatCount + ": " + text.slice(0, 20);
+  history.appendChild(item);
+  chatCount++;
+}
+
+async function sendMessage() {
+  const input = document.getElementById("message");
+  const fileInput = document.getElementById("fileInput");
+  const chatBox = document.getElementById("chatBox");
+
+  const message = input.value.trim();
+  const file = fileInput.files[0];
+  if (!message && !file) return;
+
+  // USER MESSAGE
+  if (message) {
+    const userDiv = document.createElement("div");
+    userDiv.className = "msg user-msg";
+    userDiv.innerText = message;
+    chatBox.appendChild(userDiv);
+    addToHistory(message);
+  }
+
+  // FILE MESSAGE
+  if (file) {
+    const fileDiv = document.createElement("div");
+    fileDiv.className = "msg user-msg";
+    fileDiv.innerText = "📎 " + file.name;
+    chatBox.appendChild(fileDiv);
+  }
+
+  input.value = "";
+  fileInput.value = "";
+
+  // TYPING INDICATOR
+  const typing = document.createElement("div");
+  typing.className = "typing";
+  typing.innerText = "Bot is typing...";
+  chatBox.appendChild(typing);
+  chatBox.scrollTop = chatBox.scrollHeight;
+
+  const formData = new FormData();
+  if (message) formData.append("message", message);
+  if (file) formData.append("file", file);
+
+  try {
+    const res = await fetch("/chat", {
+      method: "POST",
+      body: formData
+    });
+
+    const data = await res.json();
+    typing.remove();
+
+    const botDiv = document.createElement("div");
+    botDiv.className = "msg bot-msg";
+    botDiv.innerText = data.reply;
+    chatBox.appendChild(botDiv);
+    chatBox.scrollTop = chatBox.scrollHeight;
+
+  } catch {
+    typing.remove();
+    const err = document.createElement("div");
+    err.className = "msg bot-msg";
+    err.innerText = "Error connecting to server.";
+    chatBox.appendChild(err);
+  }
+}
+</script>
+
+</body>
+</html>

@@ -1,0 +1,5 @@
+flask
+python-dotenv
+openai
+PyPDF2
+mysql-connector-python
